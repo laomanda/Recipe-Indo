@@ -1,0 +1,223 @@
+<template>
+  <div class="register-container">
+    <video autoplay loop muted class="background-video">
+      <source src="../assets/putih.mp4" type="video/mp4" />
+    </video>
+
+    <div class="register-box">
+      <h1>Daftar</h1>
+      <p v-if="errorMessage" class="error-message">{{ errorMessage }}</p>
+
+      <form @submit.prevent="register">
+        <div class="input-group">
+          <input v-model="username" type="text" required @focus="focusedInput = 'username'" @blur="focusedInput = ''" />
+          <label :class="{ active: focusedInput === 'username' || username }">Username</label>
+        </div>
+
+        <div class="input-group">
+          <input v-model="password" type="password" required @focus="focusedInput = 'password'" @blur="focusedInput = ''" />
+          <label :class="{ active: focusedInput === 'password' || password }">Password</label>
+        </div>
+
+        <button type="submit" :disabled="isLoading">
+          <span v-if="isLoading" class="loader"></span>
+          <span v-else>Daftar</span>
+        </button>
+      </form>
+
+      <p class="login-text">
+        Sudah punya akun? 
+        <router-link to="/" class="animated-link">Masuk sekarang</router-link>
+      </p>
+    </div>
+  </div>
+</template>
+
+<script>
+import axios from "axios";
+
+export default {
+  data() {
+    return {
+      username: "",
+      email: "",
+      password: "",
+      errorMessage: "",
+      focusedInput: "",
+      isLoading: false,
+    };
+  },
+  methods: {
+    async register() {
+      this.isLoading = true;
+      this.errorMessage = "";
+      try {
+        await axios.post("http://localhost:8000/api/register", {
+          username: this.username,
+          email: this.email,
+          password: this.password,
+        });
+
+        this.$router.push("/");
+      } catch (error) {
+        if (error.response && error.response.status === 400) {
+          this.errorMessage = "Registrasi gagal, coba lagi.";
+        } else {
+          this.errorMessage = "Terjadi kesalahan, silakan coba lagi.";
+        }
+      } finally {
+        this.isLoading = false;
+      }
+    },
+  },
+};
+</script>
+
+<style>
+/* Container */
+.register-container {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.background-video {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -1;
+}
+
+/* Register Box */
+.register-box {
+  background: rgba(255, 255, 255, 0.9);
+  padding: 2rem;
+  border-radius: 10px;
+  text-align: center;
+  box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.2);
+  width: 350px;
+}
+
+h1 {
+  margin-bottom: 1rem;
+  color: #333;
+}
+
+.error-message {
+  color: red;
+  font-size: 14px;
+  margin-bottom: 10px;
+}
+
+/* Floating Label Input */
+.input-group {
+  position: relative;
+  margin: 20px 0;
+}
+
+.input-group input {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #ccc;
+  border-radius: 5px;
+  font-size: 16px;
+  background: transparent;
+  outline: none;
+}
+
+.input-group label {
+  position: absolute;
+  top: 50%;
+  left: 10px;
+  transform: translateY(-50%);
+  color: #aaa;
+  font-size: 16px;
+  transition: all 0.3s ease;
+  pointer-events: none;
+}
+
+.input-group input:focus + label,
+.input-group label.active {
+  top: 0;
+  left: 10px;
+  font-size: 12px;
+  color: #ff6600;
+  background: white;
+  padding: 0 5px;
+}
+
+/* Button */
+button {
+  width: 100%;
+  padding: 10px;
+  background: #ff6600;
+  color: white;
+  border: none;
+  border-radius: 5px;
+  font-size: 16px;
+  cursor: pointer;
+  transition: 0.3s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+button:disabled {
+  background: #aaa;
+  cursor: not-allowed;
+}
+
+/* Loader */
+.loader {
+  border: 3px solid rgba(255, 255, 255, 0.3);
+  border-top: 3px solid #fff;
+  border-radius: 50%;
+  width: 20px;
+  height: 20px;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* Animated Underline Link */
+.animated-link {
+  position: relative;
+  color: #ff6600;
+  text-decoration: none;
+  font-weight: bold;
+  transition: color 0.3s;
+}
+
+.animated-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -3px;
+  width: 100%;
+  height: 2px;
+  background: #ff6600;
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 0.3s ease-out;
+}
+
+.animated-link:hover {
+  color: #e55b00;
+}
+
+.animated-link:hover::after {
+  transform: scaleX(1);
+  transform-origin: left;
+}
+</style>
