@@ -1,12 +1,7 @@
 <template>
-  <div>
-    <router-view />
-  </div>
+  <AppLayout />
 </template>
 
-<script>
-
-export default {
-  name: "App",
-};
+<script setup>
+import AppLayout from './layouts/AppLayout.vue';
 </script>

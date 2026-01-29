@@ -17,13 +17,16 @@ class AuthController extends Controller
         try {
             // Validasi input
             $request->validate([
-                'username' => 'required|string|max:255|unique:users,username',
+                'username' => 'required|string|max:255', // Removed unique temporarily or strictly check email
+                'email' => 'required|email|unique:users,email',
                 'password' => 'required|string|min:5',
             ]);
 
             // Hash password sebelum menyimpan
             $user = User::create([
-                'username' => $request->username,
+                'name' => $request->username, // Map 'Full Name' input to 'name'
+                'username' => $request->username, // Also keep as username for login (or generate a handle)
+                'email' => $request->email,
                 'password' => Hash::make($request->password),
             ]);
 
@@ -36,6 +39,8 @@ class AuthController extends Controller
                 'user' => [
                     'id' => $user->id,
                     'username' => $user->username,
+                    'name' => $user->name,
+                    'email' => $user->email,
                 ],
             ], 201);
         } catch (\Exception $e) {
@@ -76,6 +81,7 @@ class AuthController extends Controller
                 'user' => [
                     'id' => $user->id,
                     'username' => $user->username,
+                    'name' => $user->username,
                 ],
             ]);
         } catch (ValidationException $e) {

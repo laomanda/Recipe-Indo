@@ -26,17 +26,21 @@ class RatingController extends Controller
             'rating' => 'required|integer|min:1|max:5',
         ]);
 
-        // Menambahkan rating baru (tanpa memperbarui yang ada)
-        $rating = Rating::create([
-            'user_id' => $request->user()->id,
-            'recipe_id' => $request->recipe_id,
-            'rating' => $request->rating,
-        ]);
+        // Update atau Buat rating baru
+        $rating = Rating::updateOrCreate(
+            [
+                'user_id' => $request->user()->id,
+                'recipe_id' => $request->recipe_id,
+            ],
+            [
+                'rating' => $request->rating,
+            ]
+        );
 
         return response()->json([
-            'message' => 'Rating berhasil ditambahkan',
+            'message' => 'Rating berhasil disimpan',
             'data' => $rating,
-        ], 201); // Status Created
+        ], 200); // Status OK
     }
 
 

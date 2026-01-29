@@ -49,6 +49,18 @@ class CommentController extends Controller
             ], 404);
         }
 
+        if ($comment->user_id !== Auth::id()) {
+            return response()->json(['message' => 'Unauthorized'], 403);
+        }
+
+        // Check 5-minute window
+        if ($comment->created_at->diffInMinutes(now()) > 5) {
+                return response()->json([
+                'message' => 'Comment cannot be deleted after 5 minutes.',
+                'error_code' => 'DELETE_WINDOW_EXPIRED'
+            ], 403);
+        }
+
         // Hapus komentar
         $comment->delete();
 

@@ -1,504 +1,443 @@
 <template>
-  <div class="detail-container">
-    <div class="header">
-      <button @click="$router.push('/beranda')" class="back-button">Kembali</button>
+  <div class="min-h-screen bg-white">
+    
+    <!-- Loading State -->
+    <div v-if="loading" class="h-screen flex items-center justify-center bg-white z-50 relative">
+      <div class="animate-spin rounded-full h-16 w-16 border-t-4 border-b-4 border-primary-500"></div>
     </div>
+    
+    <div v-else class="pb-20">
+      
+      <!-- Split Hero Section -->
+      <div class="grid grid-cols-1 md:grid-cols-2 min-h-[60vh] md:h-[85vh]">
+          
+          <!-- Left: Image -->
+          <div class="relative h-64 md:h-full w-full bg-gray-100 overflow-hidden group">
+               <img 
+                  :src="getImageUrl(recipe.thumbnail)" 
+                  class="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105" 
+                  alt="Recipe Image" 
+                />
+               <div class="absolute inset-0 bg-black/10"></div>
+               
+               <!-- Category Pill (Over Image) -->
+                <span 
+                  v-if="recipe.category" 
+                  class="absolute top-6 left-6 px-4 py-1.5 bg-white/90 backdrop-blur-sm text-gray-900 text-xs font-sans font-bold uppercase tracking-wider rounded-full shadow-lg"
+                >
+                  {{ recipe.category.name }}
+                </span>
+          </div>
 
-    <div v-if="loading" class="loading">Memuat data...</div>
-    <div v-else class="recipe-card">
-      <img :src="getImageUrl(recipe.thumbnail)" alt="recipe image" class="recipe-image" />
-      <h2 class="title">{{ recipe.title }}</h2>
+          <!-- Right: Details Header -->
+          <div class="flex flex-col justify-center p-8 md:p-16 lg:p-20 bg-white">
+              <div class="max-w-xl">
+                  
+                  <!-- Author & Rating -->
+                  <div class="flex items-center gap-6 mb-8 border-b border-gray-100 pb-6">
+                      <router-link 
+                        :to="'/user/' + (recipe.user?.id || 0)"
+                        class="flex items-center gap-3 group/author hover:opacity-80 transition-opacity"
+                      >
+                          <div class="w-12 h-12 rounded-full bg-primary-50 border border-primary-100 flex items-center justify-center group-hover/author:bg-primary-100 transition-colors">
+                              <span class="font-serif font-bold text-primary-600 text-lg">
+                                  {{ (recipe.user?.name || recipe.user?.username || 'U').charAt(0).toUpperCase() }}
+                              </span>
+                          </div>
+                          <div>
+                              <p class="text-xs text-gray-400 font-sans uppercase tracking-widest font-semibold mb-0.5">Created by</p>
+                              <p class="font-sans font-bold text-gray-900 group-hover/author:text-primary-600 transition-colors">
+                                {{ recipe.user?.name || recipe.user?.username || 'Chef' }}
+                              </p>
+                          </div>
+                      </router-link>
 
-      <div class="section">
-        <h3>Bahan-bahan:</h3>
-        <ul class="ingredients-list">
-          <li v-for="(item, index) in formattedIngredients" :key="index">{{ item }}</li>
-        </ul>
+                      <div class="flex items-center gap-3 pl-6 border-l border-gray-100">
+                          <div class="text-center">
+                              <div class="flex items-center gap-1 text-secondary-500">
+                                  <Star class="w-5 h-5 fill-current" />
+                                  <span class="font-bold font-sans text-lg text-gray-900">{{ Number(recipe.average_rating || 0).toFixed(1) }}</span>
+                              </div>
+                              <p class="text-xs text-gray-400 font-sans uppercase tracking-widest font-semibold">{{ recipe.rating_count || 0 }} Reviews</p>
+                          </div>
+                      </div>
+                  </div>
+
+                  <!-- Title -->
+                  <h1 class="font-serif font-bold text-4xl md:text-5xl lg:text-6xl text-gray-900 mb-6 leading-tighest">
+                    {{ recipe.title }}
+                  </h1>
+                  
+                  <!-- Description -->
+                  <p v-if="recipe.description" class="font-body text-lg text-gray-600 leading-relaxed mb-8 border-l-4 border-primary-500 pl-6 italic">
+                    {{ recipe.description }}
+                  </p>
+
+                  <!-- Nutrition Quick Stats -->
+                  <div v-if="recipe.energy || recipe.carbohydrate || recipe.protein" class="grid grid-cols-3 gap-4">
+                      <div class="bg-gray-50 rounded-xl p-4 border border-gray-100 text-center hover:bg-white hover:shadow-md transition-all">
+                          <Activity class="w-5 h-5 mx-auto mb-2 text-primary-500" />
+                          <span class="block font-serif font-bold text-xl text-gray-900">{{ recipe.energy || 0 }}</span>
+                          <span class="text-xs text-gray-500 uppercase font-semibold">kcal</span>
+                      </div>
+                       <div class="bg-gray-50 rounded-xl p-4 border border-gray-100 text-center hover:bg-white hover:shadow-md transition-all">
+                          <span class="block font-serif font-bold text-xl text-gray-900">{{ recipe.protein || 0 }}g</span>
+                          <span class="text-xs text-gray-500 uppercase font-semibold">Protein</span>
+                      </div>
+                       <div class="bg-gray-50 rounded-xl p-4 border border-gray-100 text-center hover:bg-white hover:shadow-md transition-all">
+                          <span class="block font-serif font-bold text-xl text-gray-900">{{ recipe.carbohydrate || 0 }}g</span>
+                          <span class="text-xs text-gray-500 uppercase font-semibold">Carbs</span>
+                      </div>
+                  </div>
+
+              </div>
+          </div>
       </div>
 
-      <div class="section">
-        <h3>Cara Memasak:</h3>
-        <p class="method">{{ recipe.method }}</p>
-      </div>
+      <!-- Main Body Content -->
+      <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-20">
+            
+            <!-- Left Layout: Ingredients (Sidebar style) -->
+            <div class="lg:col-span-4">
+                <div class="bg-secondary-50/50 rounded-3xl p-8 border border-secondary-100/50 sticky top-24">
+                     <h3 class="font-serif font-bold text-2xl text-gray-900 mb-8 flex items-center gap-3 pb-4 border-b border-secondary-200">
+                        <span class="w-8 h-8 rounded-full bg-secondary-200 text-secondary-800 flex items-center justify-center text-sm font-sans font-bold">1</span>
+                        Ingredients
+                    </h3>
+                    
+                     <ul class="space-y-4">
+                        <li 
+                            v-for="(item, index) in formattedIngredients" 
+                            :key="index" 
+                            class="group flex items-start gap-4 transition-all duration-300"
+                        >
+                            <div class="relative flex items-center mt-0.5">
+                                <input 
+                                    type="checkbox" 
+                                    :id="'ingredient-' + index"
+                                    class="peer h-5 w-5 cursor-pointer appearance-none rounded border-2 border-secondary-300 transition-all checked:border-secondary-600 checked:bg-secondary-600 hover:border-secondary-500 focus:ring-0 focus:ring-offset-0"
+                                />
+                                <Check class="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-3.5 h-3.5 text-white opacity-0 peer-checked:opacity-100 transition-opacity" />
+                            </div>
+                            <label 
+                                :for="'ingredient-' + index"
+                                class="font-body text-gray-800 cursor-pointer select-none peer-checked:text-gray-400 peer-checked:line-through transition-colors leading-snug"
+                            >
+                                {{ item }}
+                            </label>
+                        </li>
+                    </ul>
+                </div>
 
-      <div v-if="recipe.tips" class="section">
-        <h3>Tips:</h3>
-        <p class="tips">{{ recipe.tips }}</p>
-      </div>
-    </div>
+                <!-- Chef Tip Box -->
+                 <div v-if="recipe.tips" class="mt-8 bg-gray-900 text-white rounded-3xl p-8 relative overflow-hidden">
+                    <Lightbulb class="absolute -right-6 -bottom-6 w-32 h-32 text-gray-800 opacity-20" />
+                    <h3 class="font-serif font-bold text-xl text-primary-400 mb-4 relative z-10 flex items-center gap-2">
+                        <Lightbulb class="w-5 h-5" /> Chef's Tip
+                    </h3>
+                    <p class="font-body text-gray-300 leading-relaxed italic relative z-10">
+                        "{{ recipe.tips }}"
+                    </p>
+                </div>
+            </div>
 
-    <div class="rating-container">
-      <h3>Beri Rating:</h3>
-      <div class="rating-input">
-        <span v-for="star in 5" :key="star" class="star"
-          :class="{ 'selected': star <= userRating || star <= hoverRating }"
-          @click="giveRating(star)"
-          @mouseover="hoverRating = star"
-          @mouseleave="hoverRating = 0">★
-        </span>
-      </div>
-      <p class="rating-text">Rata-rata Rating: <strong>{{ recipe.average_rating?.toFixed(1) || 0 }}/5</strong></p>
-    </div>
+            <!-- Right Layout: Instructions -->
+            <div class="lg:col-span-8">
+                <div class="mb-20">
+                    <h3 class="font-serif font-bold text-3xl text-gray-900 mb-10 flex items-center gap-3">
+                        <span class="w-10 h-10 rounded-full bg-primary-500 text-white flex items-center justify-center text-lg font-sans font-bold shadow-lg shadow-primary-500/30">2</span>
+                        Method
+                    </h3>
 
-    <div class="comment-section">
-      <h3>Komentar</h3>
-      <div v-if="recipe.comments.length === 0" class="no-comments">Belum ada komentar.</div>
-      <div v-for="comment in recipe.comments" :key="comment.id" class="comment">
-        <p><strong>{{ comment.user?.username || 'Anonim' }}</strong>: {{ comment.comment }}</p>
-        <button v-if="comment.user_id === userId" @click="showDeleteModal(comment.id)" class="delete-button">Hapus</button>
-      </div>
-    </div>
+                    <div class="space-y-10">
+                        <div 
+                            v-for="(step, index) in formattedMethod" 
+                            :key="index" 
+                            class="flex gap-6 md:gap-8 group"
+                        >
+                            <div class="flex-shrink-0 flex flex-col items-center">
+                                <span class="w-12 h-12 rounded-2xl bg-white border-2 border-gray-100 font-serif font-bold text-2xl text-gray-300 flex items-center justify-center group-hover:border-primary-500 group-hover:text-primary-500 transition-all duration-300">
+                                    {{ index + 1 }}
+                                </span>
+                                <!-- Dash Line -->
+                                <div v-if="index !== formattedMethod.length - 1" class="w-0.5 h-full bg-gray-100 my-2 group-hover:bg-primary-100 transition-colors"></div>
+                            </div>
+                            
+                            <div class="pb-8 pt-1">
+                                <p class="font-body text-lg text-gray-700 leading-loose">
+                                    {{ step }}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
 
-    <div class="comment-input">
-      <input v-model="newComment" placeholder="Tulis komentar..." class="input-field" />
-      <button @click="postComment" class="send-button">Kirim</button>
-    </div>
+                <!-- Interactive Section -->
+                <div class="bg-gray-50 rounded-[2rem] p-8 md:p-12 border border-gray-100">
+                    
+                    <!-- Rating -->
+                    <div class="text-center mb-16">
+                        <h3 class="font-serif font-bold text-2xl text-gray-900 mb-3">Rate this recipe</h3>
+                        <p class="text-gray-500 mb-8">How was it? Click stars to rate.</p>
+                        
+                        <div class="inline-flex gap-3">
+                             <button 
+                                v-for="star in 5" 
+                                :key="star" 
+                                @click="giveRating(star)" 
+                                class="transition-transform hover:scale-110 focus:outline-none p-1"
+                                @mouseover="hoverRating = star"
+                                @mouseleave="hoverRating = 0"
+                            >
+                                <Star 
+                                    class="w-8 h-8 md:w-10 md:h-10 transition-colors duration-200" 
+                                    :class="(star <= (hoverRating || userRating)) ? 'text-secondary-500 fill-current' : 'text-gray-300'" 
+                                />
+                            </button>
+                        </div>
+                    </div>
 
-    <div v-if="showModal" class="modal-overlay" @click="closeModal">
-      <div class="modal-content" @click.stop>
-        <p class="modal-text">Apakah Anda yakin ingin menghapus komentar ini?</p>
-        <div class="modal-actions">
-          <button @click="closeModal" class="cancel-btn">Batal</button>
-          <button @click="deleteComment" class="confirm-btn">Hapus</button>
+                    <!-- Comments -->
+                    <div>
+                        <h3 class="font-serif font-bold text-2xl text-gray-900 mb-8 flex items-center gap-3">
+                            <MessageSquare class="w-6 h-6 text-primary-500" />
+                            Reviews ({{ recipe.comments?.length || 0 }})
+                        </h3>
+
+                        <!-- Add Comment -->
+                        <div class="mb-12">
+                             <div class="relative">
+                                <textarea 
+                                    v-model="newComment"
+                                    class="w-full bg-white rounded-xl border border-gray-200 p-6 pr-32 font-body text-gray-700 placeholder-gray-400 focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all resize-none shadow-sm min-h-[120px]" 
+                                    placeholder="Leave a comment..."
+                                ></textarea>
+                                <button 
+                                    @click="postComment"
+                                    class="absolute bottom-4 right-4 px-6 py-2.5 bg-gray-900 hover:bg-black text-white font-bold rounded-lg transition-colors shadow-lg flex items-center gap-2 text-sm"
+                                >
+                                    <Send class="w-4 h-4" />
+                                    Post
+                                </button>
+                             </div>
+                        </div>
+
+                        <!-- Comment List -->
+                        <div class="space-y-6">
+                             <div 
+                                v-for="comment in recipe.comments" 
+                                :key="comment.id" 
+                                class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm"
+                            >
+                                <div class="flex items-start gap-4">
+                                    <div class="w-10 h-10 rounded-full bg-gray-100 flex-shrink-0 flex items-center justify-center font-bold text-gray-500 font-serif">
+                                        {{ (comment.user?.username || 'user').charAt(0).toUpperCase() }}
+                                    </div>
+                                    <div class="flex-1">
+                                        <div class="flex items-center justify-between mb-2">
+                                            <h4 class="font-bold text-gray-900 font-sans text-sm">
+                                                {{ comment.user?.username || 'Anonymous' }}
+                                            </h4>
+                                             <button 
+                                                v-if="isCommentDeletableReactive(comment)" 
+                                                @click="deleteComment(comment.id)" 
+                                                class="text-gray-400 hover:text-red-500 p-1 rounded-md hover:bg-red-50 transition-colors"
+                                                title="Delete"
+                                            >
+                                                <Trash2 class="w-4 h-4" />
+                                            </button>
+                                        </div>
+                                        <p class="text-gray-600 font-body text-sm leading-relaxed">{{ comment.comment }}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
         </div>
-      </div>
+      </main>
+
     </div>
   </div>
 </template>
 
-<script>
-import axios from "axios";
+<script setup>
+import { ref, computed, onMounted } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import axios from 'axios';
+import Swal from 'sweetalert2';
+import { 
+    Star, 
+    Check, 
+    Activity, 
+    Lightbulb, 
+    MessageSquare, 
+    Send, 
+    Trash2 
+} from 'lucide-vue-next';
 
-export default {
-  data() {
-    return {
-      recipe: { ingredients: "", method: "", tips: "", comments: [] },
-      newComment: "",
-      userRating: 0,
-      userId: null,
-      hoverRating: 0,
-      showModal: false,
-      commentToDelete: null,
-      loading: true,
-    };
-  },
-  computed: {
-    formattedIngredients() {
-      return typeof this.recipe.ingredients === "string"
-        ? this.recipe.ingredients.split(",").map(i => i.trim())
-        : this.recipe.ingredients || [];
-    }
-  },
-  methods: {
-    getImageUrl(image) {
-      if (!image) return "https://via.placeholder.com/150"; // Placeholder jika gambar kosong
-      return `http://127.0.0.1:8000/storage/${image}`;
-    },
-    async fetchRecipe() {
-      this.loading = true;
-      try {
-        const response = await axios.get(`http://127.0.0.1:8000/api/recipes/${this.$route.params.id}`);
-        this.recipe = response.data;
-        console.log(this.recipe.comments); // Debugging
-      } catch (error) {
-        console.error("Gagal mengambil data resep", error);
-      } finally {
-        this.loading = false;
-      }
-    },
-    async fetchUser() {
-      try {
-        const storedUserId = localStorage.getItem("user_id");
-        if (storedUserId) {
-          this.userId = parseInt(storedUserId);
+const route = useRoute();
+const router = useRouter();
+
+const recipe = ref({
+    title: '',
+    thumbnail: null,
+    ingredients: [],
+    method: '',
+    comments: []
+});
+const loading = ref(true);
+const newComment = ref('');
+const userRating = ref(0);
+const hoverRating = ref(0);
+const userId = ref(null);
+
+// Get User ID
+const fetchUser = () => {
+    const id = localStorage.getItem('user_id');
+    if (id) userId.value = parseInt(id);
+};
+
+// Fetch Recipe
+const fetchRecipe = async () => {
+    loading.value = true;
+    try {
+        // Pass token to check for user_rating
+        const token = localStorage.getItem('token');
+        const headers = token ? { Authorization: `Bearer ${token}` } : {};
+        
+        const response = await axios.get(`http://127.0.0.1:8000/api/recipes/${route.params.id}`, { headers });
+        recipe.value = response.data;
+        
+        if (recipe.value.user_rating) {
+            userRating.value = recipe.value.user_rating;
         }
-      } catch (error) {
-        console.error("Gagal mengambil user", error);
-      }
-    },
-    async giveRating(star) {
-      if (this.userRating === star) return; // Hindari rating ulang dengan angka yang sama
-      this.userRating = star;
-      try {
-        await axios.post("http://127.0.0.1:8000/api/ratings", {
-          recipe_id: this.recipe.id,
-          rating: star
-        }, { headers: { Authorization: `Bearer ${localStorage.getItem("token")}` } });
-        this.fetchRecipe(); // Refresh data
-      } catch (error) {
-        console.error("Gagal memberi rating", error);
-      }
-    },
-
-    async postComment() {
-      if (!this.newComment.trim() || this.newComment.length < 5) {
-        alert("Komentar harus lebih dari 5 karakter.");
-        return;
-      }
-      try {
-        await axios.post("http://127.0.0.1:8000/api/comments", {
-          recipe_id: this.recipe.id,
-          comment: this.newComment
-        }, { headers: { Authorization: `Bearer ${localStorage.getItem("token")}` } });
-        this.newComment = "";
-        this.fetchRecipe();
-      } catch (error) {
-        console.error("Gagal mengirim komentar", error);
-      }
-    },
-
-    showDeleteModal(commentId) {
-      this.commentToDelete = commentId;
-      this.showModal = true;
-    },
-    closeModal() {
-      this.showModal = false;
-      this.commentToDelete = null;
-    },
-    async deleteComment() {
-      try {
-        await axios.delete(`http://127.0.0.1:8000/api/comments/${this.commentToDelete}`, {
-          headers: { Authorization: `Bearer ${localStorage.getItem("token")}` }
-        });
-        this.closeModal();
-        this.fetchRecipe();
-      } catch (error) {
-        console.error("Gagal menghapus komentar", error);
-      }
+    } catch (error) {
+        console.error("Error fetching recipe:", error);
+    } finally {
+        loading.value = false;
     }
-  },
-  mounted() {
-    this.fetchUser();
-    this.fetchRecipe();
-  }
+};
+
+const getImageUrl = (image) => {
+    if (!image) return "https://via.placeholder.com/800x400";
+    return image.startsWith("http") ? image : `http://127.0.0.1:8000/storage/${image}`;
+};
+
+// Computed Properties
+const formattedIngredients = computed(() => {
+    const ing = recipe.value.ingredients;
+    if (Array.isArray(ing)) return ing;
+    if (typeof ing === 'string') return ing.split(/\r?\n|,/).map(i => i.trim()).filter(i => i);
+    return [];
+});
+
+const formattedMethod = computed(() => {
+    const method = recipe.value.method;
+    if (Array.isArray(method)) return method;
+    if (typeof method === 'string') return method.split(/\r?\n/).map(i => i.trim()).filter(i => i);
+    return [];
+});
+
+// Actions
+const giveRating = async (star) => {
+    if(!userId.value) return Swal.fire('Login Required', 'Please login to rate recipes.', 'info');
+    
+    userRating.value = star;
+    try {
+        const token = localStorage.getItem("token");
+        await axios.post("http://127.0.0.1:8000/api/ratings", {
+            recipe_id: recipe.value.id,
+            rating: star
+        }, { headers: { Authorization: `Bearer ${token}` } });
+        
+        // Optimistic update
+        fetchRecipe(); 
+        
+        Swal.fire({ 
+            icon: 'success', 
+            title: 'Thank you!', 
+            text: 'Your rating has been saved.',
+            timer: 1500, 
+            showConfirmButton: false, 
+            toast: true, 
+            position: 'top-end' 
+        });
+    } catch (error) {
+        console.error(error);
+        Swal.fire('Error', 'Failed to submit rating.', 'error');
+    }
+};
+
+const postComment = async () => {
+    if(!userId.value) return Swal.fire('Login Required', 'Please login to comment.', 'info');
+    if(newComment.value.trim().length < 3) return;
+
+    try {
+        const token = localStorage.getItem("token");
+        await axios.post("http://127.0.0.1:8000/api/comments", {
+            recipe_id: recipe.value.id,
+            comment: newComment.value
+        }, { headers: { Authorization: `Bearer ${token}` } });
+        
+        newComment.value = '';
+        fetchRecipe();
+        Swal.fire({ 
+            icon: 'success', 
+            title: 'Posted!', 
+            timer: 1500, 
+            showConfirmButton: false, 
+            toast: true, 
+            position: 'top-end' 
+        });
+    } catch (error) {
+        console.error(error);
+        Swal.fire('Error', 'Failed to post comment.', 'error');
+    }
+};
+
+const deleteComment = async (id) => {
+    const result = await Swal.fire({
+        title: 'Delete comment?',
+        text: "You won't be able to revert this!",
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#ef4444',
+        cancelButtonColor: '#6b7280',
+        confirmButtonText: 'Yes, delete it!'
+    });
+
+    if (result.isConfirmed) {
+        try {
+            const token = localStorage.getItem("token");
+            await axios.delete(`http://127.0.0.1:8000/api/comments/${id}`, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            fetchRecipe();
+            Swal.fire('Deleted!', 'Your comment has been deleted.', 'success');
+        } catch (error) {
+            Swal.fire('Error', 'Failed to delete comment.', 'error');
+        }
+    }
+};
+
+onMounted(() => {
+    fetchUser();
+    fetchRecipe();
+});
+
+// To make button disappear reactively without page reload
+const now = ref(new Date());
+setInterval(() => now.value = new Date(), 30000); // Update 'now' every 30s
+
+// Update Helper to use reactive 'now'
+const isCommentDeletableReactive = (comment) => {
+    if (comment.user_id !== userId.value) return false;
+    const created = new Date(comment.created_at);
+    const diffInMinutes = (now.value - created) / 1000 / 60;
+    return diffInMinutes <= 5;
 };
 </script>
-
-<style scoped>
-@import url('https://fonts.googleapis.com/css2?family=League+Spartan:wght@100..900&family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap');
-/* Body Font*/
-
-body {
-  font-family: "Poppins", cursive;
-  padding: 0;
-  margin: 0;
-  box-sizing: border-box;
-}
-
-/* Button back */
-.header {
-  display: flex;
-  justify-content: flex-start;
-}
-
-.back-button {
-  background-color: #ff6600;
-  color: #fff;
-  font-family: "Poppins", cursive;
-  font-weight: 800;
-  width: 150px;
-  border: none;
-  margin-top: 5px;
-  margin-left: 5px;
-  border-radius: 6px;
-  cursor: pointer;
-  font-size: 1em;
-  transition: background-color 0.3s ease-in-out;
-}
-
-.back-button:hover {
-  background-color: #E9762B;
-}
-
-/* Recipe-Card */
-.recipe-card {
-  background-color: #fff;
-  border-radius: 12px;
-  box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.1);
-  padding: 20px;
-  max-width: 600px;
-  margin: 20px auto;
-  text-align: center;
-}
-
-.recipe-image {
-  width: 100%;
-  height: 250px;
-  object-fit: cover;
-  border-radius: 10px;
-}
-
-.title {
-  font-size: 24px;
-  font-weight: bold;
-  color: #333;
-  margin: 15px 0 10px;
-}
-
-.section {
-  padding: 15px;
-  margin-top: 15px;
-  background-color: #f9f9f9;
-  border-radius: 8px;
-  text-align: left;
-}
-
-.section h3 {
-  color: #2c3e50;
-  margin-bottom: 8px;
-}
-
-.ingredients-list {
-  list-style-type: disc;
-  padding-left: 20px;
-  color: #666;
-  font-weight: 500;
-}
-
-.tips {
-  font-style: italic;
-  color: #27ae60;
-  font-weight: 500;
-}
-
-.method {
-  color: #333;
-  line-height: 1.6;
-}
-
-/* Rat1ng */
-.rating-container {
-  background-color: #fff;
-  border-radius: 12px;
-  box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.1);
-  padding: 15px;
-  text-align: center;
-  margin-top: 20px;
-}
-
-.rating-input {
-  display: flex;
-  justify-content: center;
-  gap: 16px;
-  margin-bottom: 10px 0;
-}
-
-.star {
-  font-size: 28px;
-  cursor: pointer;
-  color: #ccc;
-  transition: color 0.3s ease-in-out, transform 0.2s ease-in-out;
-}
-
-.star.selected {
-  color: #FFB433;
-  transform: scale(1.2);
-}
-
-.star:hover {
-  color: #FFB200;
-  transform: scale(1.3);
-}
-
-.rating-text {
-  font-size: 16px;
-  color: #333;
-  margin-top: 10px;
-}
-
-.success-text {
-  color: #89AC46;
-  font-weight: bold;
-  margin-top: 5px;
-}
-
-/* Komentar */
-.comment-section {
-  background-color: #fff;
-  border-radius: 12px;
-  box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.1);
-  padding: 15px;
-  margin-top: 20px;
-}
-
-h3 {
-  font-size: 18px;
-  font-weight: 700;
-  color: #333;
-  margin-bottom: 10px;
-}
-
-.no-comments {
-  text-align: center;
-  color: #888;
-  font-style: italic;
-  margin-bottom: 10px;
-}
-
-.comment {
-  display: flex;
-  align-items: flex-start;
-  background-color: #f9f9f9;
-  padding: 10px;
-  border-radius: 8px;
-  margin-bottom: 10px;
-  position: relative;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
-}
-
-.comment strong {
-  color: #2c3e50;
-}
-
-.comment p {
-  margin: 0;
-  font-size: 14px;
-  color: #444;
-  line-height: 1.4;
-}
-
-.comment-input {
-  display: flex;
-  gap: 10px;
-  margin-top: 15px;
-}
-
-.input-field {
-  flex: 1;
-  padding: 10px;
-  border: 1px solid #ddd;
-  border-radius: 8px;
-  transition: border 0.3s ease-in-out;
-}
-
-input-field:focus {
-  border-color: #3498db;
-  outline: none;
-}
-
-.send-button {
-  background-color: #3498db;
-  color: #fff;
-  font-family: "Poppins", sans-serif;
-  font-weight: 600;
-  border: none;
-  padding: 10px 15px;
-  font-size: 14px;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: background-color 0.3s ease-in-out;
-}
-
-.send-button:hover {
-  background-color: #2980b9;
-}
-
-.success-text {
-  color: #2ecc71;
-  font-weight: bold;
-  margin-top: 10px;
-}
-
-.error-text {
-  color: #e74c3c;
-  font-weight: bold;
-  margin-top: 10px;
-}
-
-.delete-button {
-  background: none;
-  color: #E52020;
-  border: none;
-  padding: 5px 10px;
-  font-size: 14px;
-  border-radius: 5px;
-  cursor: pointer;
-  position: absolute;
-  right: 10px;
-  bottom: 10px;
-  font-weight: 600;
-  font-family: "Poppins", sans-serif;
-  width: 100px;
-  transition: color 0.3s ease-in-out;
-}
-
-.delete-button:hover {
-  color: #A31D1D;
-}
-
-.modal-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: rgba(0, 0, 0, 0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.modal-content {
-  background: white;
-  padding: 15px;
-  border-radius: 8px;
-  text-align: center;
-  width: 300px;
-  box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.2);
-  animation: fadeIn 0.3s ease-in-out;
-}
-
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: scale(0.95);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-.modal-text {
-  font-size: 14px;
-  font-weight: 500;
-  font-family: "Poppins", sans-serif;
-  margin-bottom: 15px;
-}
-
-.modal-actions {
-  display: flex;
-  justify-content: space-between;
-  gap: 20px;
-}
-
-.cancel-btn,
-.confirm-btn {
-  border: none;
-  padding: 8px 15px;
-  cursor: pointer;
-  font-size: 14px;
-  border-radius: 4px;
-  transition: 0.3s;
-  font-weight: 500;
-  font-family: "Poppins", sans-serif;
-}
-
-.cancel-btn {
-  background: #F6F0F0;
-  color: #333;
-}
-
-.cancel-btn:hover {
-  background: #bbb;
-}
-
-.confirm-btn {
-  background: red;
-  color: white;
-}
-
-.confirm-btn:hover {
-  background: darkred;
-}
-</style>
